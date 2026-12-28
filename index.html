@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katalog Kursus Interaktif: Go &amp; Flutter</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #111210;
+      --bg-header: #161714;
+      --bg-surface: #1B1D19;
+      --bg-elevated: #232620;
+      --border-subtle: #2E322B;
+      --border-strong: #6E7568;
+      --border-elevated: #7A8273;
+      --text-primary: #F0EFE9;
+      --text-secondary: #B5B8AD;
+      --accent: #E5A93C;
+      --accent-ink: #111210;
+      --go-color: #4EC9B0;
+      --flutter-color: #6BA8E5;
+      --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --transition-fast: 150ms ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    [role="tab"]:not([aria-disabled="true"]) {
+      cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled,
+    [aria-disabled="true"] {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    input[type="search"],
+    input[type="text"] {
+      cursor: text;
+    }
+
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 12px;
+      z-index: 120;
+      padding: 10px 16px;
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: var(--radius-md);
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 32px;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 12px;
+      min-height: 44px;
+      padding: 8px 0;
+      text-decoration: none;
+      color: var(--text-primary);
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+
+    .brand-meta {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      padding-left: 12px;
+      border-left: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .nav-link:hover {
+      background-color: var(--bg-surface);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .nav-link:active {
+      background-color: var(--bg-elevated);
+    }
+
+    .mobile-nav-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .mobile-nav-toggle:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--text-primary);
+    }
+
+    .mobile-nav-toggle:active {
+      background-color: var(--bg-canvas);
+    }
+
+    .mobile-nav-panel {
+      display: none;
+      background-color: var(--bg-header);
+      border-top: 1px solid var(--border-subtle);
+      padding: 12px 16px 16px;
+    }
+
+    .mobile-nav-panel.open {
+      display: block;
+    }
+
+    .mobile-nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mobile-nav-list a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .mobile-nav-list a:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .mobile-nav-list a:active {
+      background-color: var(--bg-canvas);
+    }
+
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 48px 32px 64px;
+      min-width: 0;
+    }
+
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 40px;
+      align-items: start;
+      padding-bottom: 44px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .masthead-copy {
+      min-width: 0;
+    }
+
+    .masthead h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+      line-height: 1.12;
+      letter-spacing: -0.028em;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .masthead-lead {
+      margin: 20px 0 0;
+      max-width: 60ch;
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    .status-ledger {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      min-width: 0;
+    }
+
+    .ledger-title {
+      margin: 0 0 14px;
+      font-size: 0.92rem;
+      font-weight: 650;
+      color: var(--text-primary);
+    }
+
+    .ledger-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ledger-row {
+      padding: 14px 0;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ledger-row-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ledger-course-name {
+      font-size: 0.88rem;
+      font-weight: 650;
+      color: var(--text-primary);
+    }
+
+    .ledger-metric {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .ledger-metric-go {
+      color: var(--go-color);
+    }
+
+    .ledger-metric-flutter {
+      color: var(--flutter-color);
+    }
+
+    .ledger-detail {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--go-color);
+      transition: width var(--transition-fast);
+    }
+
+    .storage-notice {
+      margin: 12px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+      color: var(--accent);
+    }
+
+    .catalog-section {
+      padding-top: 40px;
+    }
+
+    .catalog-toolbar {
+      display: grid;
+      grid-template-columns: auto minmax(220px, 340px) 1fr;
+      gap: 20px;
+      align-items: end;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .filter-btn:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    .filter-btn:active {
+      background-color: var(--bg-canvas);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background-color: var(--bg-elevated);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .search-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 14px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    .search-input:hover {
+      border-color: var(--text-primary);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.8;
+    }
+
+    .catalog-count {
+      justify-self: end;
+      align-self: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      padding-top: 20px;
+    }
+
+    .course-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .course-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 40px;
+      padding: 40px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      align-items: start;
+    }
+
+    .course-entry-main {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .course-identity {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .course-numeral {
+      font-family: var(--font-mono);
+      font-size: clamp(2rem, 3vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .course-numeral-go {
+      color: var(--go-color);
+    }
+
+    .course-numeral-flutter {
+      color: var(--flutter-color);
+    }
+
+    .course-track {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .course-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.3vw, 1.75rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .course-summary {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      max-width: 58ch;
+    }
+
+    .spec-list {
+      margin: 0;
+      padding: 14px 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 24px;
+    }
+
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .spec-item dt {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .spec-item dd {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .course-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--accent);
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .btn-primary:hover {
+      background-color: #F0B750;
+      border-color: #F0B750;
+    }
+
+    .btn-primary:active {
+      background-color: #D4962B;
+      border-color: #D4962B;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--text-primary);
+    }
+
+    .btn-secondary:active {
+      background-color: var(--bg-canvas);
+    }
+
+    .course-syllabus {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      min-width: 0;
+    }
+
+    .syllabus-heading {
+      margin: 0 0 12px;
+      font-size: 0.88rem;
+      font-weight: 650;
+      color: var(--text-primary);
+    }
+
+    .syllabus-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .syllabus-item {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    .syllabus-num {
+      flex: 0 0 24px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .syllabus-num-go {
+      color: var(--go-color);
+    }
+
+    .syllabus-num-flutter {
+      color: var(--flutter-color);
+    }
+
+    .syllabus-details {
+      margin-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .syllabus-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 8px 0;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--accent);
+      list-style: none;
+      transition: color var(--transition-fast);
+    }
+
+    .syllabus-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .syllabus-summary:hover {
+      color: #F0B750;
+    }
+
+    .syllabus-chevron {
+      flex-shrink: 0;
+      transition: transform var(--transition-fast);
+    }
+
+    .syllabus-details[open] .syllabus-chevron {
+      transform: rotate(180deg);
+    }
+
+    .empty-state {
+      padding: 40px 24px;
+      margin-top: 24px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .empty-state h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      max-width: 56ch;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--bg-header);
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .footer-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 6px 0;
+      color: var(--text-primary);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      font-weight: 600;
+      transition: color var(--transition-fast);
+    }
+
+    .footer-link:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 1023px) {
+      .header-inner {
+        padding: 0 24px;
+      }
+
+      .main-container {
+        padding: 36px 24px 52px;
+      }
+
+      .masthead {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+        padding-bottom: 36px;
+      }
+
+      .ledger-rows {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 28px;
+      }
+
+      .catalog-toolbar {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+
+      .catalog-count {
+        grid-column: 1 / -1;
+        justify-self: start;
+        padding-top: 0;
+      }
+
+      .course-entry {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        padding: 32px 0;
+      }
+
+      .syllabus-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 24px;
+      }
+
+      .footer-inner {
+        padding: 18px 24px;
+      }
+    }
+
+    @media (max-width: 639px) {
+      .header-inner {
+        padding: 0 16px;
+        min-height: 60px;
+      }
+
+      .brand-meta {
+        display: none;
+      }
+
+      .desktop-nav {
+        display: none;
+      }
+
+      .mobile-nav-toggle {
+        display: inline-flex;
+      }
+
+      .main-container {
+        padding: 24px 16px 40px;
+      }
+
+      .masthead {
+        gap: 22px;
+        padding-bottom: 28px;
+      }
+
+      .masthead-lead {
+        margin-top: 14px;
+        font-size: 0.94rem;
+      }
+
+      .status-ledger {
+        padding: 16px;
+      }
+
+      .ledger-rows {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .catalog-section {
+        padding-top: 28px;
+      }
+
+      .catalog-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        padding-bottom: 20px;
+      }
+
+      .filter-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .filter-btn {
+        padding: 8px 10px;
+        text-align: center;
+      }
+
+      .course-entry {
+        padding: 28px 0;
+        gap: 20px;
+      }
+
+      .spec-list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .course-actions .btn-primary {
+        width: 100%;
+      }
+
+      .course-syllabus {
+        padding: 16px;
+      }
+
+      .syllabus-list {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .footer-inner {
+        padding: 16px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Langsung ke katalog kursus</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="./index.html" class="brand">
+        <span class="brand-name">Bima Courses</span>
+        <span class="brand-meta">Katalog Materi</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navigasi utama">
+        <a href="#katalog" class="nav-link">Katalog</a>
+        <a href="./go-for-ts-express-course.html" class="nav-link">Kursus Go</a>
+        <a href="./flutter-for-nextjs-course.html" class="nav-link">Kursus Flutter</a>
+      </nav>
+
+      <button
+        type="button"
+        class="mobile-nav-toggle"
+        id="mobile-nav-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-nav-panel"
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13"/>
+        </svg>
+        <span>Menu</span>
+      </button>
+    </div>
+
+    <nav id="mobile-nav-panel" class="mobile-nav-panel" aria-label="Navigasi utama mobile">
+      <ul class="mobile-nav-list">
+        <li><a href="#katalog" data-close-mobile-nav>Katalog</a></li>
+        <li><a href="./go-for-ts-express-course.html">Kursus Go</a></li>
+        <li><a href="./flutter-for-nextjs-course.html">Kursus Flutter</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" class="main-container" tabindex="-1">
+    <section class="masthead" aria-labelledby="masthead-heading">
+      <div class="masthead-copy">
+        <h1 id="masthead-heading">Belajar stack baru dari mental model yang sudah kamu kuasai</h1>
+        <p class="masthead-lead">
+          Kumpulan materi belajar interaktif berbahasa Indonesia untuk engineer web yang berpindah ke Go dan Flutter. Setiap kursus berjalan langsung di browser lengkap dengan perbandingan kode, simulasi, dan latihan tanpa perlu instalasi.
+        </p>
+      </div>
+
+      <aside class="status-ledger" aria-labelledby="ledger-heading">
+        <h2 id="ledger-heading" class="ledger-title">Status Belajar di Browser Ini</h2>
+        <div class="ledger-rows">
+          <div class="ledger-row">
+            <div class="ledger-row-head">
+              <span class="ledger-course-name">Go (Phase 1)</span>
+              <span class="ledger-metric ledger-metric-go" id="go-progress-text">0 / 10 modul selesai</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="go-progress-fill"></div>
+            </div>
+            <p class="ledger-detail" id="go-quiz-text">0 checkpoint dicoba</p>
+          </div>
+          <div class="ledger-row">
+            <div class="ledger-row-head">
+              <span class="ledger-course-name">Flutter (Slide)</span>
+              <span class="ledger-metric ledger-metric-flutter">11 slide interaktif</span>
+            </div>
+            <p class="ledger-detail" id="flutter-theme-text">Tema default browser</p>
+            <p class="ledger-detail">Slide Flutter tidak menyimpan progres otomatis.</p>
+          </div>
+        </div>
+        <p class="storage-notice" id="storage-notice" hidden>
+          Penyimpanan browser tidak tersedia. Progres kursus Go tidak dapat dibaca di halaman ini.
+        </p>
+      </aside>
+    </section>
+
+    <section id="katalog" class="catalog-section" aria-label="Daftar kursus">
+      <div class="catalog-toolbar">
+        <div class="filter-group" role="group" aria-label="Filter kategori kursus">
+          <button type="button" class="filter-btn" data-category="all" aria-pressed="true">Semua (2)</button>
+          <button type="button" class="filter-btn" data-category="backend" aria-pressed="false">Backend</button>
+          <button type="button" class="filter-btn" data-category="mobile" aria-pressed="false">Mobile</button>
+        </div>
+
+        <div class="search-field">
+          <label for="course-search" class="field-label">Cari topik, teknologi, atau modul</label>
+          <input
+            type="search"
+            id="course-search"
+            class="search-input"
+            placeholder="Misal: net/http, Riverpod, middleware, Dart"
+          >
+        </div>
+
+        <div class="catalog-count" id="catalog-count" aria-live="polite">Menampilkan 2 dari 2 kursus</div>
+      </div>
+
+      <div id="course-list" class="course-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Seluruh materi berjalan statis di browser tanpa akun dan tanpa server.</span>
+      <a href="https://github.com/bimaaria/courses" target="_blank" rel="noopener noreferrer" class="footer-link">Repositori GitHub</a>
+    </div>
+  </footer>
+
+  <script>
+    const COURSES = [
+      {
+        id: "go",
+        number: "01",
+        category: "backend",
+        categoryLabel: "Backend",
+        colorClass: "go",
+        track: "TypeScript & Express -> Go 1.22+",
+        title: "Go untuk Engineer TypeScript & Express",
+        summary: "Kurikulum Phase 1 membangun REST API memakai standar net/http Go 1.22+, dilengkapi workbench perbandingan kode Go vs TypeScript, lab simulasi langsung, kamus padanan, dan pelacak progres.",
+        href: "./go-for-ts-express-course.html",
+        ctaLabel: "Buka Kursus Go",
+        specs: [
+          { label: "Modul inti", value: "10 modul Phase 1" },
+          { label: "Evaluasi", value: "20 soal checkpoint" },
+          { label: "Peta lanjutan", value: "3 fase roadmap lanjutan" },
+          { label: "Tampilan", value: "Mode gelap" }
+        ],
+        syllabusHeading: "Daftar 10 modul Phase 1",
+        moreLabel: "Lihat seluruh 10 modul",
+        syllabus: [
+          { num: "01", text: "Project Layout, go.mod & Visibility" },
+          { num: "02", text: "Structs, Zero Values & Pointers" },
+          { num: "03", text: "Slices, Maps & Loops" },
+          { num: "04", text: "Error Handling, Wrapping & defer" },
+          { num: "05", text: "Implicit Interfaces & Dependency Injection" },
+          { num: "06", text: "Routing Modern net/http Go 1.22+" },
+          { num: "07", text: "JSON Decoding, Validasi & Error Envelope" },
+          { num: "08", text: "Middleware Chain & context.Context" },
+          { num: "09", text: "Layered Architecture, http.Server & Graceful Shutdown" },
+          { num: "10", text: "Capstone: Task REST API & httptest" }
+        ],
+        keywords: "go golang typescript express rest api backend net/http middleware context struct pointer slice map interface json httptest"
+      },
+      {
+        id: "flutter",
+        number: "02",
+        category: "mobile",
+        categoryLabel: "Mobile",
+        colorClass: "flutter",
+        track: "React & Next.js App Router -> Flutter & Dart",
+        title: "Flutter untuk Engineer Next.js",
+        summary: "Materi 11 slide interaktif yang memetakan mental model React, TypeScript, dan Next.js ke Dart dan Flutter, lengkap dengan kamus cepat, sandbox layout tanpa CSS, simulator state, dan kuis.",
+        href: "./flutter-for-nextjs-course.html",
+        ctaLabel: "Buka Kursus Flutter",
+        specs: [
+          { label: "Modul praktik", value: "6 modul praktik" },
+          { label: "Format", value: "11 slide interaktif" },
+          { label: "Referensi", value: "Kamus 13 istilah" },
+          { label: "Tampilan", value: "Tema terang & gelap" }
+        ],
+        syllabusHeading: "Daftar topik slide (02 sampai 11)",
+        moreLabel: "Lihat seluruh 10 topik slide",
+        syllabus: [
+          { num: "02", text: "Kamus Cepat: Next.js ke Flutter (13 istilah)" },
+          { num: "03", text: "Modul 1: Dart untuk Anak TypeScript" },
+          { num: "04", text: "Modul 2: Sandbox Layout Tanpa CSS" },
+          { num: "05", text: "Modul 2B: Bedah Card JSX vs Widget" },
+          { num: "06", text: "Modul 3: State, Lifecycle, dan Counter" },
+          { num: "07", text: "Modul 4: Navigasi dengan go_router" },
+          { num: "08", text: "Modul 5: API dan Riverpod AsyncValue" },
+          { num: "09", text: "Modul 6: Struktur Feature-First" },
+          { num: "10", text: "5 Jebakan Umum Anak Next.js" },
+          { num: "11", text: "Mini Kuis (4 soal) dan Checklist Setup" }
+        ],
+        keywords: "flutter dart react nextjs next.js mobile widget layout go_router riverpod asyncvalue state feature-first jsx"
+      }
+    ];
+
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    const courseListEl = document.getElementById("course-list");
+    const catalogCountEl = document.getElementById("catalog-count");
+    const searchInputEl = document.getElementById("course-search");
+    const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
+    const mobileNavToggle = document.getElementById("mobile-nav-toggle");
+    const mobileNavPanel = document.getElementById("mobile-nav-panel");
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function readBrowserStatus() {
+      const goProgressText = document.getElementById("go-progress-text");
+      const goProgressFill = document.getElementById("go-progress-fill");
+      const goQuizText = document.getElementById("go-quiz-text");
+      const flutterThemeText = document.getElementById("flutter-theme-text");
+      const storageNotice = document.getElementById("storage-notice");
+
+      try {
+        const goRaw = window.localStorage.getItem("go_ts_express_course_v1");
+        let completedCount = 0;
+        let attemptedCount = 0;
+
+        if (goRaw) {
+          const parsed = JSON.parse(goRaw);
+          if (parsed && typeof parsed === "object") {
+            if (Array.isArray(parsed.completed)) {
+              const unique = new Set(parsed.completed.filter((item) => typeof item === "string"));
+              completedCount = Math.min(10, unique.size);
+            }
+            if (parsed.quizAnswers && typeof parsed.quizAnswers === "object") {
+              attemptedCount = Object.keys(parsed.quizAnswers).length;
+            }
+          }
+        }
+
+        goProgressText.textContent = `${completedCount} / 10 modul selesai`;
+        goProgressFill.style.width = `${(completedCount / 10) * 100}%`;
+        goQuizText.textContent = `${attemptedCount} checkpoint dicoba`;
+
+        const savedTheme = window.localStorage.getItem("flutter-course-theme");
+        if (savedTheme === "dark") {
+          flutterThemeText.textContent = "Tema tersimpan: Gelap";
+        } else if (savedTheme === "light") {
+          flutterThemeText.textContent = "Tema tersimpan: Terang";
+        } else {
+          flutterThemeText.textContent = "Tema default browser";
+        }
+        storageNotice.hidden = true;
+      } catch (e) {
+        storageNotice.hidden = false;
+      }
+    }
+
+    function getFilteredCourses() {
+      const term = searchQuery.trim().toLowerCase();
+      return COURSES.filter((course) => {
+        if (activeCategory !== "all" && course.category !== activeCategory) {
+          return false;
+        }
+        if (!term) {
+          return true;
+        }
+        const syllabusText = course.syllabus.map((item) => `${item.num} ${item.text}`).join(" ");
+        const haystack = `${course.title} ${course.track} ${course.summary} ${course.categoryLabel} ${course.keywords} ${syllabusText}`.toLowerCase();
+        return haystack.includes(term);
+      });
+    }
+
+    function renderSyllabusItems(items, colorClass) {
+      return items
+        .map(
+          (item) =>
+            `<li class="syllabus-item"><span class="syllabus-num syllabus-num-${colorClass}">${escapeHtml(item.num)}</span><span>${escapeHtml(item.text)}</span></li>`
+        )
+        .join("");
+    }
+
+    function renderCourses() {
+      const filtered = getFilteredCourses();
+      catalogCountEl.textContent = `Menampilkan ${filtered.length} dari ${COURSES.length} kursus`;
+
+      if (filtered.length === 0) {
+        const categoryNames = { all: "Semua", backend: "Backend", mobile: "Mobile" };
+        const term = searchQuery.trim();
+        const reason = term
+          ? `Tidak ada kursus yang cocok dengan pencarian "${escapeHtml(term)}" pada kategori ${categoryNames[activeCategory]}.`
+          : `Tidak ada kursus pada kategori ${categoryNames[activeCategory]}.`;
+
+        courseListEl.innerHTML = `
+          <div class="empty-state" role="status">
+            <h2>Kursus tidak ditemukan</h2>
+            <p>${reason}</p>
+            <button type="button" class="btn-secondary" id="reset-catalog-filter">Tampilkan semua kursus</button>
+          </div>
+        `;
+
+        const resetBtn = document.getElementById("reset-catalog-filter");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            activeCategory = "all";
+            searchQuery = "";
+            searchInputEl.value = "";
+            syncFilterButtons();
+            renderCourses();
+            searchInputEl.focus();
+          });
+        }
+        return;
+      }
+
+      courseListEl.innerHTML = filtered
+        .map((course) => {
+          const initialItems = course.syllabus.slice(0, 5);
+          const extraItems = course.syllabus.slice(5);
+          const specsHtml = course.specs
+            .map((spec) => `<div class="spec-item"><dt>${escapeHtml(spec.label)}</dt><dd>${escapeHtml(spec.value)}</dd></div>`)
+            .join("");
+
+          return `
+            <article class="course-entry" aria-labelledby="course-title-${course.id}">
+              <div class="course-entry-main">
+                <div class="course-identity">
+                  <span class="course-numeral course-numeral-${course.colorClass}" aria-hidden="true">${escapeHtml(course.number)}</span>
+                  <span class="course-track">${escapeHtml(course.track)}</span>
+                </div>
+                <h2 id="course-title-${course.id}" class="course-title">${escapeHtml(course.title)}</h2>
+                <p class="course-summary">${escapeHtml(course.summary)}</p>
+                <dl class="spec-list">${specsHtml}</dl>
+                <div class="course-actions">
+                  <a href="${escapeHtml(course.href)}" class="btn-primary">${escapeHtml(course.ctaLabel)}</a>
+                </div>
+              </div>
+
+              <div class="course-syllabus">
+                <h3 class="syllabus-heading">${escapeHtml(course.syllabusHeading)}</h3>
+                <ul class="syllabus-list">${renderSyllabusItems(initialItems, course.colorClass)}</ul>
+                <details class="syllabus-details">
+                  <summary class="syllabus-summary">
+                    <span>${escapeHtml(course.moreLabel)}</span>
+                    <svg class="syllabus-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 6l4 4 4-4"/>
+                    </svg>
+                  </summary>
+                  <ul class="syllabus-list">${renderSyllabusItems(extraItems, course.colorClass)}</ul>
+                </details>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function syncFilterButtons() {
+      filterButtons.forEach((btn) => {
+        const isCurrent = btn.getAttribute("data-category") === activeCategory;
+        btn.setAttribute("aria-pressed", isCurrent ? "true" : "false");
+      });
+    }
+
+    function setMobileNavOpen(open, restoreFocus) {
+      mobileNavToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      mobileNavPanel.classList.toggle("open", open);
+      if (!open && restoreFocus) {
+        mobileNavToggle.focus();
+      }
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.getAttribute("data-category") || "all";
+        syncFilterButtons();
+        renderCourses();
+      });
+    });
+
+    searchInputEl.addEventListener("input", () => {
+      searchQuery = searchInputEl.value;
+      renderCourses();
+    });
+
+    mobileNavToggle.addEventListener("click", () => {
+      const isOpen = mobileNavToggle.getAttribute("aria-expanded") === "true";
+      setMobileNavOpen(!isOpen, false);
+    });
+
+    mobileNavPanel.querySelectorAll("[data-close-mobile-nav]").forEach((link) => {
+      link.addEventListener("click", () => {
+        setMobileNavOpen(false, false);
+      });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && mobileNavToggle.getAttribute("aria-expanded") === "true") {
+        setMobileNavOpen(false, true);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 640 && mobileNavToggle.getAttribute("aria-expanded") === "true") {
+        setMobileNavOpen(false, false);
+      }
+    });
+
+    readBrowserStatus();
+    renderCourses();
+  </script>
+</body>
+</html>
