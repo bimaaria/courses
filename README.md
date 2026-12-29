@@ -1,27 +1,44 @@
-# Katalog Kursus Interaktif: Go & Flutter
+# SE Courses
 
-Kumpulan kursus interaktif berbasis HTML statis berbahasa Indonesia untuk engineer web.
+Personal software engineering course library built with Next.js (App Router, TypeScript, Tailwind CSS v4) and file-system MDX, exported statically to GitHub Pages.
 
-Alamat publik setelah GitHub Pages aktif: https://bimaaria.github.io/courses/
+## Live Site
 
-## Daftar Kursus
+`https://bimaaria.github.io/courses/`
 
-1. `go-for-ts-express-course.html` - Go untuk Engineer TypeScript & Express (10 modul Phase 1, 20 soal checkpoint, perbandingan kode, dan lab simulasi).
-2. `flutter-for-nextjs-course.html` - Flutter untuk Engineer Next.js (6 modul praktik dalam 11 slide interaktif, kamus 13 istilah, sandbox layout, dan mini kuis).
+## Local Development
 
-Halaman navigasi utama berada di `index.html` dan seluruh tautan memakai path relatif agar berjalan normal di subpath GitHub Pages (`/courses/`).
-
-## Preview Lokal
-
-Jalankan server statis dari root folder ini, lalu buka alamat lokal di browser:
-
-```powershell
-npx --yes serve .
+```bash
+npm install
+npm run dev
 ```
 
-## Deploy ke GitHub Pages
+Open `http://localhost:3000`.
 
-1. Push seluruh file ke branch `main`.
-2. Buka **Settings > Pages** pada repositori `bimaaria/courses`.
-3. Pada bagian **Build and deployment**, pilih **Source: GitHub Actions**.
-4. Workflow `.github/workflows/deploy-pages.yml` akan otomatis mempublikasikan isi folder ke GitHub Pages.
+## Scripts
+
+- `npm run dev`: Start the Next.js development server.
+- `npm run build`: Build the static export into `out/`.
+- `npm run typecheck`: Run `tsc --noEmit`.
+- `npm test`: Run Vitest unit tests for the course loader and progress persistence helpers.
+
+To test the exact GitHub Pages subpath locally:
+
+```powershell
+$env:NEXT_PUBLIC_BASE_PATH='/courses'; npm run build
+```
+
+## Adding a New Course
+
+1. Create a folder at `content/courses/<slug>/`.
+2. Add `course.json` with `slug`, `title`, `shortTitle`, `category`, `level`, `summary`, `prerequisites`, `outcomes`, `tags`, and ordered `sections`.
+3. Add ordered `.mdx` lesson files with frontmatter fields: `title`, `slug`, `section`, `order`, and `summary`.
+4. Run `npm test` and `npm run build` to verify static generation. No route or component changes are required.
+
+## Progress Storage
+
+Course progress (completed lessons and last visited lesson per course) is saved in browser `localStorage` under the key `se_courses_progress_v1`.
+
+## Deployment
+
+Pushes to `main` trigger `.github/workflows/deploy-pages.yml`, which runs `npm run build` with `NEXT_PUBLIC_BASE_PATH=/courses` and deploys `./out` to GitHub Pages. `public/.nojekyll` is copied into `out/.nojekyll` automatically so GitHub Pages serves `_next/` assets.
