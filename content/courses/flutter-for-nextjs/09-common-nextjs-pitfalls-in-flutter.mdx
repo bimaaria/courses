@@ -1,0 +1,119 @@
+---
+title: "Five Common Next.js Pitfalls in Flutter"
+slug: "09-common-nextjs-pitfalls-in-flutter"
+section: "pitfalls-and-setup"
+order: 9
+summary: "Spot and fix the five mistakes React and Next.js engineers most frequently run into when writing their first Flutter screens."
+---
+
+Switching frameworks brings subtle muscle-memory traps. Below are the five issues that most often surprise web engineers in their first week with Flutter, paired with direct fixes.
+
+## 1. Yellow-and-Black `RenderFlex overflowed` Stripes
+
+Text placed directly inside a `Row` receives no maximum width constraint, so long labels run off the right edge of the screen.
+
+Avoid:
+
+```dart
+Row(
+  children: [
+    Text('A very long product title that overflows the row'),
+  ],
+)
+```
+
+Use `Expanded` so the text wraps cleanly inside the remaining width:
+
+```dart
+Row(
+  children: [
+    Expanded(
+      child: Text('A very long product title that wraps cleanly'),
+    ),
+  ],
+)
+```
+
+## 2. No Truthy or Falsy `if` Conditions
+
+Unlike JavaScript, Dart strictly requires a `bool` inside `if (...)`. Passing a nullable object or an integer fails at compile time.
+
+Avoid:
+
+```dart
+if (user) {}
+if (items.length) {}
+```
+
+Write explicit boolean checks:
+
+```dart
+if (user != null) {}
+if (items.isNotEmpty) {}
+```
+
+## 3. Forgetting `dispose()` on Controllers
+
+Creating a `TextEditingController`, `ScrollController`, or `FocusNode` without calling `.dispose()` leaks listeners after the screen unmounts.
+
+Avoid:
+
+```dart
+final _ctrl = TextEditingController();
+```
+
+Release it inside `dispose()`:
+
+```dart
+@override
+void dispose() {
+  _ctrl.dispose();
+  super.dispose();
+}
+```
+
+## 4. Extracting UI with Helper Methods Instead of Widget Classes
+
+Private methods returning `Widget` cannot use `const` constructors and cannot be skipped independently during rebuilds.
+
+Avoid:
+
+```dart
+Widget _buildBadge(String label) {
+  return Text(label);
+}
+```
+
+Prefer small `StatelessWidget` classes:
+
+```dart
+class StatusBadge extends StatelessWidget {
+  final String label;
+
+  const StatusBadge({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) => Text(label);
+}
+```
+
+## 5. Looking for CSS `margin` or `z-index`
+
+Flutter models spacing and layering explicitly with dedicated widgets and parameters rather than global CSS properties.
+
+Use `spacing` on `Row` or `Column` for gaps between items:
+
+```dart
+Row(
+  spacing: 12,
+  children: [itemA, itemB],
+)
+```
+
+Use `Stack` to layer elements in order (last child paints on top, replacing `z-index`):
+
+```dart
+Stack(
+  children: [backgroundLayer, foregroundBadge],
+)
+```

@@ -1,0 +1,63 @@
+---
+title: "State, Lifecycle, and Forms"
+slug: "05-state-lifecycle-and-counter"
+section: "ui-state-architecture"
+order: 5
+summary: "Map React's useState and useEffect hooks to StatefulWidget, setState, initState, didUpdateWidget, and dispose."
+---
+
+In Flutter, calling `setState()` mutates local widget state and schedules a fresh invocation of `build()`, closely matching how calling a state setter in React schedules a component re-render. Only widgets that own mutable state extend `StatefulWidget`; everything else stays a lightweight `StatelessWidget`.
+
+## Mapping `useEffect` to `StatefulWidget` Lifecycle
+
+Instead of a single `useEffect` hook configured by a dependency array, Flutter provides explicit lifecycle methods on the `State` class.
+
+| Lifecycle Moment | React Pattern | Flutter Method |
+| --- | --- | --- |
+| Mount | `useEffect(() => { initData(); }, [])` | `initState()` |
+| Prop / parent update | `useEffect(() => { syncWithProps(id); }, [id])` | `didUpdateWidget(oldWidget)` |
+| Unmount cleanup | `useEffect(() => () => cleanup(), [])` | `dispose()` |
+
+### Key Lifecycle Rules
+
+- **`initState()`** runs once when the `State` object enters the widget tree. Use it to instantiate `TextEditingController` instances or trigger one-time setup.
+- **`didUpdateWidget()`** runs when the parent rebuilds and passes a new widget configuration. Compare `oldWidget.id != widget.id` before reacting to the change.
+- **`dispose()`** runs right before Flutter removes the `State` object from memory. Always call `.dispose()` on every controller, `FocusNode`, and stream subscription to prevent memory leaks.
+
+## StatefulWidget Counter Example
+
+```dart
+class CounterPage extends StatefulWidget {
+  const CounterPage({super.key});
+
+  @override
+  State<CounterPage> createState() => _CounterPageState();
+}
+
+class _CounterPageState extends State<CounterPage> {
+  int _count = 0;
+
+  void _increment() {
+    setState(() {
+      _count++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 12,
+      children: [
+        Text('Count: $_count'),
+        ElevatedButton(
+          onPressed: _increment,
+          child: const Text('Add 1'),
+        ),
+      ],
+    );
+  }
+}
+```
+
+Every call to `_increment()` invokes `setState()`, telling the framework to rerun `build()` with the new `_count` value. For forms, pair `TextFormField` with a `TextEditingController` created in `initState()` and cleaned up inside `dispose()`.

@@ -1,0 +1,59 @@
+---
+title: "Dissecting a Card: JSX vs Flutter Widget"
+slug: "04-card-dissection-jsx-vs-widget"
+section: "ui-state-architecture"
+order: 4
+summary: "Break down a real profile card component line by line to see how Tailwind padding, borders, shadows, spacing, and flex-1 translate into Flutter widgets."
+---
+
+Comparing a realistic UI card is the fastest way to internalize Flutter widget composition. Both snippets below render a rounded white card with an avatar on the left and a name and role stacked on the right.
+
+## Next.js + Tailwind JSX
+
+```tsx
+<div className="p-4 rounded-xl bg-white shadow flex items-center gap-3">
+  <img src={avatarUrl} className="w-12 h-12 rounded-full" alt={name} />
+  <div className="flex flex-col flex-1">
+    <span className="font-bold text-base">{name}</span>
+    <span className="text-sm text-gray-500">{role}</span>
+  </div>
+</div>
+```
+
+## Flutter Widget Tree
+
+```dart
+Container(
+  padding: const EdgeInsets.all(16),
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(12),
+    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
+  ),
+  child: Row(
+    spacing: 12,
+    children: [
+      CircleAvatar(radius: 24, backgroundImage: NetworkImage(avatarUrl)),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(role, style: const TextStyle(color: Colors.grey)),
+          ],
+        ),
+      ),
+    ],
+  ),
+)
+```
+
+## Property-by-Property Breakdown
+
+| Visual Concern | Tailwind CSS | Flutter |
+| --- | --- | --- |
+| Inner padding | `p-4` | `padding: const EdgeInsets.all(16)` on `Container` (or a dedicated `Padding` widget). |
+| Visual surface | `rounded-xl bg-white shadow` | Grouped inside a single `BoxDecoration` (`color`, `borderRadius`, `boxShadow`) to keep paint rules separate from layout rules. |
+| Element spacing | `gap-3` | `spacing: 12` passed directly to `Row` or `Column`. |
+| Remaining width | `flex-1` | Wrapping the inner `Column` with `Expanded` so long text wraps cleanly without causing a horizontal `RenderFlex` overflow. |
+| Cross alignment | `flex-col` (left-aligned default) | `crossAxisAlignment: CrossAxisAlignment.start`, because `Column` centers children horizontally by default. |

@@ -1,0 +1,83 @@
+---
+title: "Layout Without CSS"
+slug: "03-layout-without-css"
+section: "ui-state-architecture"
+order: 3
+summary: "Master Flutter's constraint-driven layout rule using Row, Column, MainAxisAlignment, Expanded, and spacing instead of CSS stylesheets."
+---
+
+Every Flutter layout follows one rule: **constraints go down, sizes go up, parent sets position**. Parents pass minimum and maximum width and height limits down to each child. Each child picks its own size within those limits and reports it back up. Finally, the parent places the child on screen.
+
+There are no separate `.css` files and no Tailwind class strings. Instead, layout behavior is declared directly through widgets such as `Row`, `Column`, `Expanded`, `SizedBox`, and `Padding`.
+
+## Flexbox to Flutter Mapping
+
+| Tailwind CSS | Flutter | Behavior |
+| --- | --- | --- |
+| `flex flex-row` | `Row(...)` | Arranges children horizontally along the main axis. |
+| `flex flex-col` | `Column(...)` | Arranges children vertically along the main axis. |
+| `gap-3` (12px) | `spacing: 12` | Inserts uniform space between children in `Row` and `Column`. |
+| `justify-start` | `MainAxisAlignment.start` | Packs children at the start of the main axis. |
+| `justify-center` | `MainAxisAlignment.center` | Centers children along the main axis. |
+| `justify-between` | `MainAxisAlignment.spaceBetween` | Places remaining free space evenly between children. |
+| `flex-1` | `Expanded(child: ...)` | Constrains a child to fill the remaining space along the main axis. |
+
+## Fixed Children
+
+When children have fixed or natural sizes that fit inside the parent's bounds, each child simply claims the size it needs and `MainAxisAlignment` positions the group.
+
+### Flutter Dart
+
+```dart
+Row(
+  spacing: 12,
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    BoxA(),
+    BoxB(),
+    BoxC(),
+  ],
+)
+```
+
+### Tailwind JSX
+
+```tsx
+<div className="flex flex-row gap-3 justify-between">
+  <BoxA />
+  <BoxB />
+  <BoxC />
+</div>
+```
+
+## Sharing Remaining Space with `Expanded`
+
+When you want children to stretch and share the available width or height evenly (or when a long child must wrap instead of bursting past the screen edge), wrap it in `Expanded`.
+
+### Flutter Dart
+
+```dart
+Row(
+  spacing: 12,
+  mainAxisAlignment: MainAxisAlignment.start,
+  children: [
+    Expanded(child: BoxA()),
+    Expanded(child: BoxB()),
+    Expanded(child: BoxC()),
+  ],
+)
+```
+
+### Tailwind JSX
+
+```tsx
+<div className="flex flex-row gap-3 justify-start">
+  <BoxA className="flex-1" />
+  <BoxB className="flex-1" />
+  <BoxC className="flex-1" />
+</div>
+```
+
+## Why `RenderFlex overflowed` Happens
+
+If three `SizedBox(width: 240)` widgets sit inside a `Row` on a 375px phone screen, the combined child width exceeds the parent's maximum constraint. Flutter refuses to hide the bug silently and draws a yellow-and-black overflow stripe reporting `RIGHT OVERFLOWED BY ... PIXELS`. Fix it by wrapping flexible children in `Expanded`, using `Wrap` for multi-line flow, or moving the children into a scrollable `ListView`.

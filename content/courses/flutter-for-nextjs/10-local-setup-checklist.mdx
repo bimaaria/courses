@@ -1,0 +1,39 @@
+---
+title: "Local Setup Checklist"
+slug: "10-local-setup-checklist"
+section: "pitfalls-and-setup"
+order: 10
+summary: "A practical, low-friction sequence to go from Dart syntax experiments to your first API-backed Flutter application."
+---
+
+Setting up mobile emulators, SDKs, and build tools all at once often causes unnecessary friction before you write a single screen. Follow this four-stage sequence to build momentum smoothly.
+
+## Stage 1: Practice Dart Without Emulator Setup
+
+Spend your first two or three sessions experimenting strictly with Dart syntax and basic layout widgets (`Row`, `Column`, `Expanded`, `Container`, `Text`) in a lightweight sandbox before touching Android Studio or Xcode. Confirm you feel comfortable with null safety (`?`, `??`), `final` versus `const`, named `required` parameters, and `Future<T>`.
+
+## Stage 2: Install Flutter SDK and Editor Extensions
+
+1. Install the Flutter SDK and add `flutter/bin` to your `PATH`.
+2. Install the official Flutter and Dart extensions in your editor.
+3. Run `flutter doctor` and resolve only the checks needed for the target platform you plan to run first.
+
+## Stage 3: Pick a Lightweight Target Device
+
+Heavy desktop emulators slow down iteration on laptops with limited memory. While learning UI layout and navigation, prefer one of these faster targets:
+
+- **Physical Android phone** connected over USB with USB Debugging enabled.
+- **Chrome target** (`flutter run -d chrome`) for quick widget layout drills.
+
+## Stage 4: Build One Small API-Backed App
+
+Once layout and `StatefulWidget` feel natural, build a focused two-screen catalog app combining the stack covered in this course:
+
+| Concern | Package / Pattern | Goal |
+| --- | --- | --- |
+| Routing | `go_router` (`ShellRoute`) | Persistent bottom bar with `/catalog` and `/catalog/:id` detail route. |
+| HTTP Client | `dio` | Base URL, timeout configuration, and readable error handling. |
+| Async State | Riverpod (`AsyncValue`) | Explicitly render loading, error with retry, empty, and loaded states. |
+| Organization | Feature-first folders | Separate `core/` shared setup from `features/catalog/{data,presentation}/`. |
+
+Keep the first build small and complete: two screens wired to a real JSON endpoint with clean error handling teach far more than a half-finished mega-app.

@@ -1,0 +1,46 @@
+---
+title: "Feature-First Project Structure"
+slug: "08-feature-first-project-structure"
+section: "ui-state-architecture"
+order: 8
+summary: "Organize growing Flutter apps into core/ and features/<name>/ directories that mirror clean Next.js App Router conventions."
+---
+
+Small prototypes fit inside one or two files, but larger apps become easier to maintain when split by feature instead of dumping every screen into one `screens/` folder and every model into one `models/` folder. A feature-first layout groups everything needed for one domain slice together, making it easy to read, test, or delete an entire feature without hunting across the codebase.
+
+## Directory Layout
+
+```text
+lib/
+  core/
+    theme/
+      app_theme.dart
+      color_tokens.dart
+    router/
+      app_router.dart
+      route_names.dart
+    network/
+      dio_client.dart
+      auth_interceptor.dart
+  features/
+    catalog/
+      data/
+        product_model.dart
+        catalog_repository.dart
+      presentation/
+        catalog_screen.dart
+        product_card.dart
+        catalog_provider.dart
+```
+
+## Folder Responsibilities and Next.js Equivalents
+
+| Flutter Folder | Responsibility | Next.js Equivalent |
+| --- | --- | --- |
+| `lib/core/theme/` | Central `ThemeData`, `ColorScheme`, typography rules, and light/dark tokens. | `tailwind.config.ts` and `app/globals.css` |
+| `lib/core/router/` | `GoRouter` routes, `ShellRoute` wrappers, and auth redirect rules. | `app/` directory structure and `middleware.ts` |
+| `lib/core/network/` | Configured `dio` instance, base URL, auth header interceptor, timeouts, and error mapping. | `lib/api.ts` or shared `fetch`/`axios` client |
+| `lib/features/catalog/data/` | JSON models (`fromJson`/`toJson`), remote data sources, and repositories so UI widgets never call HTTP clients directly. | `services/catalog.ts` and `types/product.ts` |
+| `lib/features/catalog/presentation/` | Screens, feature-specific widgets, and Riverpod providers feeding ready-to-render data to the UI. | `app/catalog/page.tsx`, `components/`, and `hooks/` |
+
+Keeping `data/` separate from `presentation/` means swapping API payloads or adding local caching never requires rewriting widget layout code.

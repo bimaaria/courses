@@ -1,0 +1,113 @@
+---
+title: "Dart for TypeScript Engineers"
+slug: "02-dart-for-typescript-engineers"
+section: "mental-model"
+order: 2
+summary: "Compare TypeScript and Dart across null safety, final vs const, named parameters, Futures, Streams, and Dart 3 sealed classes."
+---
+
+Dart feels immediately approachable if you already know TypeScript strict mode. Both languages support static typing, generics, `async`/`await`, type inference, and null-aware operators. The differences that matter most day to day are `final` versus `const`, named constructor parameters, and Dart 3 `sealed` classes.
+
+## Null Safety
+
+TypeScript and Dart use nearly identical null-aware operators (`?`, `??`, and `?.`). Reserve the non-null assertion operator (`!`) for cases where you are certain a value cannot be `null`.
+
+### TypeScript
+
+```ts
+const name: string | null = user?.name ?? "Guest";
+const length = name.length;
+```
+
+### Dart
+
+```dart
+final String name = user?.name ?? 'Guest';
+final int length = name.length;
+```
+
+## `final` versus `const`
+
+In Dart, `final` behaves like `const` in JavaScript: the variable can be assigned only once, and its value can come from runtime work such as an API call. Dart's `const` is stricter and requires a compile-time constant. Marking static widgets `const` lets Flutter skip rebuilding them when parent state changes.
+
+### TypeScript
+
+```ts
+const user = await fetchUser();
+const title = "Hello";
+```
+
+### Dart
+
+```dart
+final user = await fetchUser();
+const title = 'Hello';
+```
+
+## Named Parameters Instead of JSX Props
+
+React components destructure a single `props` object. Flutter widgets use Dart named parameters wrapped in curly braces (`{}`), marking mandatory arguments with `required` and optional ones with default values.
+
+### TypeScript
+
+```tsx
+type Props = { title: string; subtitle?: string };
+
+function InfoCard({ title, subtitle = "Default" }: Props) {
+  return <div>{title} - {subtitle}</div>;
+}
+```
+
+### Dart
+
+```dart
+class InfoCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const InfoCard({
+    super.key,
+    required this.title,
+    this.subtitle = 'Default',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text('$title - $subtitle');
+  }
+}
+```
+
+## Async Work and Discriminated Unions
+
+`Future<T>` is the direct counterpart to `Promise<T>`, while `Stream<T>` represents ongoing sequences of asynchronous events. Dart 3 introduced `sealed` classes, which fill the same role as TypeScript discriminated unions and allow exhaustive `switch` checks.
+
+### TypeScript
+
+```ts
+type Result = { ok: true; data: string } | { ok: false; err: string };
+
+async function load(): Promise<string> {
+  return "done";
+}
+```
+
+### Dart
+
+```dart
+sealed class Result {}
+
+class Ok extends Result {
+  final String data;
+  Ok(this.data);
+}
+
+class Err extends Result {
+  final String msg;
+  Err(this.msg);
+}
+
+Future<String> load() async {
+  return 'done';
+}
+```

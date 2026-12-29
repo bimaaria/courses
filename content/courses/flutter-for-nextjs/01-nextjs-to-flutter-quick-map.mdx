@@ -1,0 +1,33 @@
+---
+title: "Quick Reference: Next.js to Flutter"
+slug: "01-nextjs-to-flutter-quick-map"
+section: "mental-model"
+order: 1
+summary: "A direct translation table mapping familiar React, Tailwind CSS, and Next.js App Router concepts to their Dart and Flutter equivalents."
+---
+
+When moving from Next.js to Flutter, most core ideas stay the same. You still build declarative UI from state, compose reusable components, declare nested routes, and fetch remote data with explicit loading and error states. Only the syntax and layout engine change.
+
+Use the mapping table below as your anchor whenever you catch yourself reaching for a familiar React, Tailwind, or browser API.
+
+## Concept Translation Map
+
+| Next.js / React | Flutter | Practical Note |
+| --- | --- | --- |
+| TypeScript | Dart | Strongly typed with sound null safety and syntax very close to TypeScript. |
+| `package.json` + `pnpm` | `pubspec.yaml` + `flutter pub` | Manages package dependencies, bundled images, and custom fonts. |
+| Functional Component (JSX) | `StatelessWidget` | UI is built from Dart objects rather than HTML markup. |
+| `useState` | `StatefulWidget` + `setState` | For shared or server state, reach for Riverpod instead. |
+| `useEffect` | `initState` and `dispose` | `initState` runs once on mount; `dispose` handles cleanup on unmount. |
+| `div` / `span` | `Container`, `SizedBox`, `Padding` | Styling is passed through widget constructor parameters with no separate CSS file. |
+| `flex-row` / `flex-col` | `Row` / `Column` | Wrap children with `Expanded` for `flex-1` behavior and use `spacing` for `gap`. |
+| `relative` + `absolute` | `Stack` + `Positioned` | Layers badges, floating buttons, or overlays on top of base elements. |
+| `.map()` + `overflow-y: scroll` | `ListView.builder` | Lazily builds only visible items, similar to a virtualized list. |
+| App Router (`layout.tsx`) | `go_router` (`ShellRoute`) | Supports dynamic path segments, query parameters, and auth redirects. |
+| TanStack Query + Zustand | Riverpod (`AsyncNotifier`) | Handles caching, loading, error states, and global client state together. |
+| Tailwind Theme / CSS vars | `ThemeData` and `ColorScheme` | Centralizes color tokens, typography, and light/dark theme modes. |
+| Fast Refresh | Hot Reload | Updates UI almost instantly while preserving active state on screen. |
+
+## Recommended Study Order
+
+Start by reading Dart syntax differences in the next lesson so widget trees feel readable right away. Then move through layout constraints, state lifecycle, `go_router`, and Riverpod before assembling a small API-backed catalog screen.

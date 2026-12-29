@@ -1,0 +1,45 @@
+---
+title: "API Calls and Riverpod AsyncValue"
+slug: "07-api-calls-and-riverpod-asyncvalue"
+section: "ui-state-architecture"
+order: 7
+summary: "Replace Zustand and TanStack Query patterns with Riverpod providers and exhaustive AsyncValue.when() state handling."
+---
+
+Riverpod combines the mental models of Zustand (shared client state) and TanStack Query (async fetching, caching, invalidation) in a single compile-safe package. Its `AsyncValue<T>` type encourages every screen to handle loading, error, empty, and loaded states explicitly rather than only designing the happy path.
+
+## Exhaustive Rendering with `AsyncValue.when()`
+
+```dart
+final products = ref.watch(productsProvider);
+
+return products.when(
+  loading: () => const Center(
+    child: Text('Loading products...'),
+  ),
+  error: (err, _) => RetryView(
+    message: 'Could not load products. Check your connection and try again.',
+    onRetry: () => ref.invalidate(productsProvider),
+  ),
+  data: (items) => items.isEmpty
+      ? const EmptyCatalog(
+          message: 'No products are available yet.',
+        )
+      : ProductList(items: items),
+);
+```
+
+## Four UI States Explained
+
+| State | Trigger | Recommended UI |
+| --- | --- | --- |
+| Loading | Request is currently in flight. | Show a clear loading label or compact placeholder matching the real list shape. |
+| Error | Network timeout or non-2xx server response. | Explain what failed and expose a retry action calling `ref.invalidate(provider)`. |
+| Empty | API returned `200 OK` with an empty list `[]`. | State clearly why the list is empty and offer a next action if one exists. |
+| Data | API returned one or more records. | Render the list using `ListView.builder` so scrolling stays lazy and smooth. |
+
+## Common Production Companion Packages
+
+- **`dio`**: HTTP client with interceptors for attaching auth tokens, setting timeouts, and mapping status codes (analogous to `axios`).
+- **`shared_preferences`**: Lightweight key-value storage for non-sensitive preferences such as theme mode or onboarding flags.
+- **`flutter_secure_storage`**: Encrypted storage (Keychain on iOS, Keystore on Android) for access and refresh tokens.

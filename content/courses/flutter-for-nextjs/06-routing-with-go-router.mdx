@@ -1,0 +1,62 @@
+---
+title: "Navigation and Routing with go_router"
+slug: "06-routing-with-go-router"
+section: "ui-state-architecture"
+order: 6
+summary: "Bring URL paths, dynamic route parameters, persistent shells, and predictable stack navigation to Flutter with go_router."
+---
+
+If you are used to the Next.js App Router, `go_router` is the most natural routing choice in Flutter. It supports URL-style paths, dynamic segments such as `/products/:id`, query parameters, authentication redirects, and persistent layouts via `ShellRoute` (the direct counterpart to `layout.tsx`).
+
+## `push()` versus `go()`
+
+Understanding the difference between `context.push()` and `context.go()` prevents confusing back-button bugs.
+
+| Method | Stack Effect | When to Use |
+| --- | --- | --- |
+| `context.push('/products/42')` | Adds the new screen on top of the existing navigation stack. | Master-detail flows where the user expects the Back button to return to the previous screen. |
+| `context.go('/profile')` | Replaces the active stack with the target route branch. | Switching top-level tabs or redirecting after login/logout. |
+| `context.pop()` | Removes the topmost screen from the stack. | Closing a detail page, modal, or checkout step programmatically. |
+
+## `GoRouter` Configuration with `ShellRoute`
+
+```dart
+final appRouter = GoRouter(
+  initialLocation: '/home',
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => MainShell(child: child),
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, __) => const HomePage(),
+        ),
+        GoRoute(
+          path: '/profile',
+          builder: (_, __) => const ProfilePage(),
+        ),
+        GoRoute(
+          path: '/products/:id',
+          builder: (_, state) => DetailPage(
+            id: state.pathParameters['id']!,
+          ),
+        ),
+        GoRoute(
+          path: '/checkout',
+          builder: (_, __) => const CheckoutPage(),
+        ),
+      ],
+    ),
+  ],
+);
+```
+
+`ShellRoute` keeps shared chrome (such as a bottom navigation bar or persistent app bar) mounted while swapping only `child` as routes change, matching how `app/layout.tsx` wraps sibling pages in Next.js.
+
+## Trace Example
+
+1. Start at `/home`: stack is `['/home']`.
+2. Call `context.push('/products/42')`: stack becomes `['/home', '/products/42']`.
+3. Call `context.push('/checkout')`: stack becomes `['/home', '/products/42', '/checkout']`.
+4. Call `context.pop()`: stack returns to `['/home', '/products/42']`.
+5. Call `context.go('/profile')`: stack resets to `['/profile']`.

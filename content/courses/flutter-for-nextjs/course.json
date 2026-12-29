@@ -1,0 +1,45 @@
+{
+  "slug": "flutter-for-nextjs",
+  "title": "Flutter for Next.js Engineers",
+  "shortTitle": "Flutter for Next.js",
+  "category": "Mobile",
+  "level": "Intermediate",
+  "summary": "Learn Flutter using React, TypeScript, and Next.js App Router mental models across Dart syntax, widget layout, state lifecycle, go_router, Riverpod AsyncValue, and feature-first architecture.",
+  "prerequisites": [
+    "React and TypeScript experience",
+    "Next.js App Router familiarity",
+    "Basic REST API consumption"
+  ],
+  "outcomes": [
+    "Map everyday React, Tailwind, and Next.js concepts directly to Dart and Flutter widgets",
+    "Build mobile layouts cleanly using Row, Column, Expanded, BoxDecoration, and Stack without CSS",
+    "Manage local widget lifecycle, go_router navigation stacks, and Riverpod AsyncValue states",
+    "Organize production Flutter apps with a feature-first structure and avoid common JS-to-Dart pitfalls"
+  ],
+  "tags": [
+    "flutter",
+    "dart",
+    "mobile",
+    "riverpod",
+    "go-router",
+    "nextjs",
+    "react"
+  ],
+  "sections": [
+    {
+      "id": "mental-model",
+      "title": "Mental Model and Dart",
+      "order": 1
+    },
+    {
+      "id": "ui-state-architecture",
+      "title": "UI, State, and Architecture",
+      "order": 2
+    },
+    {
+      "id": "pitfalls-and-setup",
+      "title": "Pitfalls and Setup",
+      "order": 3
+    }
+  ]
+}
