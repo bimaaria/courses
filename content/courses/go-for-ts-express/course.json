@@ -1,0 +1,40 @@
+{
+  "slug": "go-for-ts-express",
+  "title": "Go for TypeScript and Express Engineers",
+  "shortTitle": "Go for TS & Express",
+  "category": "Backend",
+  "level": "Intermediate",
+  "summary": "Translate Node.js, TypeScript, and Express habits into idiomatic Go 1.22+ REST APIs using packages, structs, explicit errors, implicit interfaces, net/http routing, and httptest.",
+  "prerequisites": [
+    "TypeScript fundamentals",
+    "Node.js and Express REST API experience",
+    "Basic HTTP and JSON familiarity"
+  ],
+  "outcomes": [
+    "Structure Go services with go.mod, package visibility rules, and internal/ boundaries",
+    "Model data safely with structs, zero values, pointers, slices, and comma-ok map lookups",
+    "Build REST APIs using standard library net/http 1.22+, JSON decoding guards, middleware, and context.Context",
+    "Write table-driven HTTP tests with testing and net/http/httptest and configure graceful shutdown"
+  ],
+  "tags": [
+    "go",
+    "golang",
+    "backend",
+    "rest-api",
+    "net-http",
+    "typescript",
+    "express"
+  ],
+  "sections": [
+    {
+      "id": "foundations",
+      "title": "Go Foundations for TS Engineers",
+      "order": 1
+    },
+    {
+      "id": "rest-api",
+      "title": "Building Production REST APIs",
+      "order": 2
+    }
+  ]
+}

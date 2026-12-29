@@ -1,0 +1,86 @@
+---
+title: "Capstone: Task REST API and httptest"
+slug: "10-capstone-task-api-and-httptest"
+section: "rest-api"
+order: 10
+summary: "Bring every REST API pattern together in a complete Task handler suite verified with table-driven net/http/httptest tests."
+---
+
+In Express projects, endpoints are commonly tested with Jest and Supertest. In Go, the standard library packages `testing` and `net/http/httptest` test your entire router and middleware stack in memory without binding a TCP port. `httptest.NewRequest` builds a synthetic HTTP request, and `httptest.NewRecorder` captures the status code, headers, and JSON body.
+
+Go's signature testing style is the table-driven test. Define a slice of structs containing every scenario (valid payload, empty title, unknown field, missing ID), then loop over them with `t.Run(tc.name, ...)`. Adding a new edge case takes one line in the slice.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `supertest(app).post('/tasks')` | `httptest.NewRequest` + `httptest.NewRecorder` | Exercises routes and middleware in memory with no network port conflicts. |
+| `test.each([...])('case', ...)` | `for _, tc := range tests { t.Run(tc.name, ...) }` | Keeps test coverage readable and easy to extend. |
+| `expect(res.status).toBe(201)` | `if rec.Code != tc.wantStatus { t.Fatalf(...) }` | Explicit assertions with direct failure messages. |
+
+## Go Implementation: `internal/httpapi/handler_test.go`
+
+```go
+package httpapi
+
+import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestCreateTask(t *testing.T) {
+	tests := []struct {
+		name       string
+		body       string
+		wantStatus int
+	}{
+		{"valid payload", `{"title":"Learn Go"}`, http.StatusCreated},
+		{"empty title", `{"title":""}`, http.StatusUnprocessableEntity},
+		{"unknown field", `{"titel":"Typo"}`, http.StatusBadRequest},
+	}
+
+	router := newTestRouter()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("POST", "/api/v1/tasks", bytes.NewBufferString(tc.body))
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if rec.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d", rec.Code, tc.wantStatus)
+			}
+		})
+	}
+}
+```
+
+The production router runs directly against an in-memory store with no mock HTTP server required. Because `httptest.NewRecorder` implements `http.ResponseWriter`, subtests run fast and can execute safely in parallel. Calling `t.Fatalf` stops the current subtest immediately if the returned status code differs from `tc.wantStatus`.
+
+## TypeScript Comparison: `src/http/handler.test.ts`
+
+```ts
+import request from "supertest";
+import { createApp } from "../app";
+
+describe("POST /api/v1/tasks", () => {
+  const cases = [
+    { name: "valid payload", body: { title: "Learn Go" }, want: 201 },
+    { name: "empty title", body: { title: "" }, want: 422 },
+    { name: "unknown field", body: { titel: "Typo" }, want: 400 },
+  ];
+
+  test.each(cases)("$name", async ({ body, want }) => {
+    const res = await request(createApp())
+      .post("/api/v1/tasks")
+      .send(body);
+    expect(res.status).toBe(want);
+  });
+});
+```
+
+Supertest internally spins up an ephemeral HTTP server for requests, while `test.each` mirrors Go's table-driven test loop.
+
+## Avoiding `null` JSON Arrays
+
+When a list endpoint returns zero items, declaring `var tasks []Task` leaves the slice `nil`. `encoding/json` serializes a `nil` slice as `null`, which can break TypeScript and JavaScript callers expecting to call `.map()`. Always initialize response slices with `make([]Task, 0)` so an empty list serializes cleanly as `[]`.

@@ -1,0 +1,95 @@
+---
+title: "Layered Architecture, http.Server, and Graceful Shutdown"
+slug: "09-layered-architecture-and-graceful-shutdown"
+section: "rest-api"
+order: 9
+summary: "Replace bare http.ListenAndServe calls with strict timeouts, clean three-layer wiring, structured logging, and graceful SIGTERM shutdown."
+---
+
+Many Go tutorials start a server with `http.ListenAndServe(":8080", mux)`. That shortcut configures zero timeouts, leaving the server vulnerable to slow clients holding goroutines open indefinitely. In production code, construct an explicit `http.Server` with `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, and `IdleTimeout`.
+
+When Docker or Kubernetes restarts a service, it sends `SIGTERM`. Using `signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)`, your server stops accepting new connections and calls `srv.Shutdown(shutdownCtx)` so in-flight requests can finish cleanly before the process exits with code `0`.
+
+Keep the architecture direct. Three unidirectional layers are enough for a clean REST service: `handler` (HTTP and JSON transport), `service` (business rules), and `store` (persistence). Wire them together inside `cmd/api/main.go` alongside Go's built-in structured JSON logger `log/slog`.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `app.listen(3000)` | `srv := &http.Server{Addr: ..., ReadHeaderTimeout: ...}` | Default `ListenAndServe` has no timeout protection. |
+| `process.on('SIGTERM', () => server.close())` | `signal.NotifyContext` + `srv.Shutdown(ctx)` | Grants a grace period for active requests to complete. |
+| `pino` / `winston` JSON logger | `slog.New(slog.NewJSONHandler(os.Stdout, nil))` | Structured logging is built into the Go standard library since Go 1.21. |
+| `process.env.PORT \|\| 3000` | `os.Getenv("PORT")` with fallback helper | Validate configuration at startup before opening the listening port. |
+
+## Go Implementation: `cmd/api/main.go`
+
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	srv := &http.Server{
+		Addr:              ":8080",
+		Handler:           buildHandler(logger),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		logger.Info("server started", "addr", srv.Addr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("server failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
+	<-ctx.Done()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		logger.Error("shutdown failed", "err", err)
+	}
+}
+```
+
+`ReadHeaderTimeout` blocks slow-header attacks. `signal.NotifyContext` combines both `SIGINT` (Ctrl+C) and `SIGTERM` (container stops) into a single cancellable context. When `srv.Shutdown` is invoked, `srv.ListenAndServe()` immediately returns `http.ErrServerClosed`, which is expected during normal shutdown. Filtering with `!errors.Is(err, http.ErrServerClosed)` prevents logging a false fatal error.
+
+## TypeScript Comparison: `src/main.ts`
+
+```ts
+import { createApp } from "./app";
+
+const port = Number(process.env.PORT ?? 8080);
+const server = createApp().listen(port, () => {
+  console.log(JSON.stringify({ msg: "server started", port }));
+});
+
+function shutdown() {
+  const timer = setTimeout(() => process.exit(1), 10_000);
+  server.close(() => {
+    clearTimeout(timer);
+    process.exit(0);
+  });
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+```
+
+Node's `server.close()` stops accepting new connections and waits for active requests to finish, typically paired with a manual fallback timer to force exit if a request stalls.

@@ -1,0 +1,90 @@
+---
+title: "Error Handling, Wrapping, and defer"
+slug: "04-error-handling-wrapping-and-defer"
+section: "foundations"
+order: 4
+summary: "Shift from thrown exceptions to explicit error return values wrapped across layers, paired with defer for guaranteed cleanup."
+---
+
+In Express applications, errors are often thrown inside a repository or service and bubble up to `app.use((err, req, res, next) => ...)`. In Go, errors are ordinary return values implementing the built-in `error` interface. Functions that can fail return `(result, error)`, and callers inspect the failure immediately with `if err != nil`.
+
+To keep debugging context intact as errors move from `store` to `service` to `handler`, wrap them with `fmt.Errorf("find task %s: %w", id, err)`. The `%w` verb preserves the underlying error chain so handlers can still test for root causes using `errors.Is(err, ErrNotFound)` or extract structured error fields using `errors.As`. Unlike `%w`, `%v` formats the error as plain text and breaks identity matching.
+
+For cleanup work such as closing database rows, calling `resp.Body.Close()`, or releasing a mutex (replacing `try/finally`), Go provides `defer`. Deferred calls execute right before the surrounding function returns, in LIFO order (last registered runs first).
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `throw new NotFoundError()` | `return Task{}, ErrNotFound` | Errors appear explicitly in the function signature. |
+| `try { ... } catch (err) { ... }` | `val, err := fn(); if err != nil { ... }` | Failure paths stay inline without hidden stack jumps. |
+| `err instanceof ValidationError` | `errors.As(err, &valErr)` | Continues to match even after multiple `%w` wraps. |
+| `finally { file.close() }` | `defer file.Close()` | Placed immediately after opening a resource and checking its error. |
+
+## Go Implementation: `internal/task/service_err.go`
+
+```go
+package task
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrNotFound = errors.New("task not found")
+
+type ValidationError struct {
+	Field   string
+	Message string
+}
+
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("%s: %s", e.Field, e.Message)
+}
+
+func (s *Service) GetTask(id string) (Task, error) {
+	if id == "" {
+		return Task{}, &ValidationError{Field: "id", Message: "cannot be empty"}
+	}
+	t, err := s.store.FindByID(id)
+	if err != nil {
+		return Task{}, fmt.Errorf("get task %s: %w", id, err)
+	}
+	return t, nil
+}
+```
+
+Sentinel errors like `ErrNotFound` represent known conditions matched by identity. Any type that defines `Error() string` satisfies Go's built-in `error` interface automatically. Structured errors like `ValidationError` carry machine-readable fields so HTTP handlers can convert them into JSON responses without string parsing.
+
+## TypeScript Comparison: `src/task/service-err.ts`
+
+```ts
+export class NotFoundError extends Error {
+  constructor() {
+    super("task not found");
+  }
+}
+
+export class ValidationError extends Error {
+  constructor(public field: string, message: string) {
+    super(message);
+  }
+}
+
+export async function getTask(id: string): Promise<Task> {
+  if (!id) {
+    throw new ValidationError("id", "cannot be empty");
+  }
+  const task = await store.findById(id);
+  if (!task) {
+    throw new NotFoundError();
+  }
+  return task;
+}
+```
+
+In TypeScript, `Promise<Task>` does not advertise which error classes might be thrown at runtime. Calling `throw` interrupts execution and jumps to the nearest `catch` block or Express error middleware.
+
+## LIFO Cleanup Order with `defer`
+
+If a function registers `defer fmt.Print("A")`, then `defer fmt.Print("B")`, then `defer fmt.Print("C")`, the output when the function returns is `CBA`. Go pushes deferred calls onto a stack so resources opened last are closed first.

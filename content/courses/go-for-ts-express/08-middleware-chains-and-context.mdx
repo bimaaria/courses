@@ -1,0 +1,81 @@
+---
+title: "Middleware Chains and context.Context"
+slug: "08-middleware-chains-and-context"
+section: "rest-api"
+order: 8
+summary: "Compose Go HTTP middleware for recovery, request IDs, logging, and timeouts using immutable context.Context values."
+---
+
+Express middleware takes three arguments `(req, res, next)` and often mutates the request object directly to attach metadata such as `req.userId`. In Go, middleware is a wrapper function with signature `func(next http.Handler) http.Handler`. Because every middleware accepts and returns an `http.Handler`, you can stack them cleanly like layers of an onion.
+
+Because `http.Request` is a fixed struct that cannot accept arbitrary runtime properties, Go uses `context.Context` to propagate request-scoped values (such as `requestID` and `userID`), cancellation signals, and deadlines. Always define an unexported key type (`type ctxKey string`) when calling `context.WithValue` so your keys never collide with keys stored by other packages.
+
+Place panic-recovery middleware on the outermost layer of the chain. That guarantees an unexpected panic inside any inner middleware or handler gets logged via `log/slog` and converted into `500 Internal Server Error` instead of crashing the HTTP server.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `app.use(mw)` | `handler = mw(handler)` | The outermost middleware runs first on entry and last on exit. |
+| `req.requestId = id` | `ctx := context.WithValue(r.Context(), reqIDKey, id)` | Immutable: attach the new context using `r.WithContext(ctx)`. |
+| `AbortController` / timeout middleware | `context.WithTimeout(r.Context(), 2*time.Second)` | Always call `defer cancel()` so internal timers do not leak. |
+| Express error middleware | `defer func() { if rec := recover(); rec != nil }` | Stops a panic in one goroutine from taking down the entire server. |
+
+## Go Implementation: `internal/httpapi/middleware.go`
+
+```go
+package httpapi
+
+import (
+	"context"
+	"net/http"
+	"time"
+)
+
+type ctxKey string
+
+const requestIDKey ctxKey = "request_id"
+
+func withRequestID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.Header.Get("X-Request-ID")
+		if id == "" {
+			id = generateID()
+		}
+		w.Header().Set("X-Request-ID", id)
+		ctx := context.WithValue(r.Context(), requestIDKey, id)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func withTimeout(d time.Duration, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), d)
+		defer cancel()
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+```
+
+In Go, `ctxKey("request_id")` is a distinct type from the plain string `"request_id"`, preventing accidental collisions with third-party libraries. `http.HandlerFunc` adapts an ordinary function to satisfy `http.Handler`. `r.WithContext(ctx)` creates a shallow copy of the request without mutating the original pointer, and `defer cancel()` releases the timeout timer even if the request finishes early.
+
+## TypeScript Comparison: `src/http/middleware.ts`
+
+```ts
+import { Request, Response, NextFunction } from "express";
+import crypto from "node:crypto";
+
+export function requestId(req: Request, res: Response, next: NextFunction) {
+  const id = req.header("x-request-id") ?? crypto.randomUUID();
+  res.setHeader("X-Request-ID", id);
+  res.locals.requestId = id;
+  next();
+}
+
+export function errorHandler(err: Error, req: Request, res: Response, _next: NextFunction) {
+  console.error({ requestId: res.locals.requestId, err: err.message });
+  res.status(500).json({ error: "internal_error" });
+}
+```
+
+In Express, per-request metadata lives on `res.locals` or via TypeScript module augmentation on `Request`. Calling `next()` passes control to the next middleware or route handler in registration order.

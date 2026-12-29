@@ -1,0 +1,80 @@
+---
+title: "Structs, Zero Values, and Pointers"
+slug: "02-structs-zero-values-and-pointers"
+section: "foundations"
+order: 2
+summary: "Understand why Go has no undefined value, how structs copy by value, and when pointers matter for JSON PATCH payloads."
+---
+
+In TypeScript, objects are passed by reference. When you write `const copy = user; copy.name = "Budi"`, the original `user.name` changes as well. In Go, structs are value types. Passing `user` to a function copies the entire struct. When a function needs to mutate the original struct (or avoid copying a very large struct), pass a pointer `*User` using `&user`.
+
+Go does not have `undefined`. Every type starts at a safe zero value: `string` defaults to `""`, `int` to `0`, `bool` to `false`, and pointers, slices, maps, and errors default to `nil`. Because of this, a JSON `PATCH` struct with `Title string` cannot tell whether the client omitted `title` or deliberately sent `{"title": ""}`.
+
+The idiomatic solution is to use pointer fields on patch DTOs, such as `Title *string`. When `in.Title == nil`, the client omitted the field. When it is non-nil, `*in.Title` holds the submitted value, even if that value is an empty string.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `interface User { id: string; name?: string }` | `type User struct { ID string; Name *string }` | Structs exist at runtime and define concrete memory layout. |
+| `const a = obj` (reference) | `a := obj` (value copy) | Use `&obj` and `*T` when sharing or mutating the original value. |
+| `obj.title === undefined` | `input.Title == nil` | Only a pointer distinguishes omitted fields from zero values. |
+| Manual JSON key mapping | Struct tag `` `json:"created_at,omitempty"` `` | Read by `encoding/json` during marshal and unmarshal. |
+
+## Go Implementation: `internal/task/dto.go`
+
+```go
+package task
+
+type Task struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Done  bool   `json:"done"`
+}
+
+type PatchTaskInput struct {
+	Title *string `json:"title"`
+	Done  *bool   `json:"done"`
+}
+
+func ApplyPatch(t *Task, in PatchTaskInput) {
+	if in.Title != nil {
+		t.Title = *in.Title
+	}
+	if in.Done != nil {
+		t.Done = *in.Done
+	}
+}
+```
+
+Struct tags like `` `json:"id"` `` map exported Go fields to lowercase JSON keys. Pointer fields (`*string`, `*bool`) separate omitted keys (`nil`) from explicit zero values (`""` or `false`). Passing `t *Task` lets `ApplyPatch` update the caller's struct directly, and `*in.Title` dereferences the pointer to read the underlying string.
+
+## TypeScript Comparison: `src/task/dto.ts`
+
+```ts
+export interface Task {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface PatchTaskInput {
+  title?: string;
+  done?: boolean;
+}
+
+export function applyPatch(t: Task, inData: PatchTaskInput): void {
+  if (inData.title !== undefined) {
+    t.title = inData.title;
+  }
+  if (inData.done !== undefined) {
+    t.done = inData.done;
+  }
+}
+```
+
+TypeScript interfaces disappear after compilation to JavaScript and carry no built-in serialization tags. The optional marker `?` automatically introduces `undefined` to represent absent properties, and object parameters are always passed by reference without pointer syntax.
+
+## Method Receiver Rule
+
+A method declared with a value receiver, `func (t Task) MarkDone()`, operates on a local copy of `t`. Any assignment to `t.Done = true` is discarded when the method returns. Whenever a method must mutate the receiver's fields, declare a pointer receiver: `func (t *Task) MarkDone()`.

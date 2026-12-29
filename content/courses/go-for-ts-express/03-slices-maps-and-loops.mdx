@@ -1,0 +1,84 @@
+---
+title: "Slices, Maps, and Loops"
+slug: "03-slices-maps-and-loops"
+section: "foundations"
+order: 3
+summary: "Master Go's everyday collections, slice backing-array allocation, two-value map lookups, and single-keyword for loops."
+---
+
+In JavaScript and TypeScript you have `Array`, `Object`/`Record`, and `Map`, paired with chained helpers like `.map()`, `.filter()`, and `.reduce()`. Go uses slices (`[]Task`) and hash maps (`map[string]Task`) as its primary dynamic collections, and relies on explicit `for ... range` loops so memory allocations remain easy to see and reason about.
+
+A slice header stores three values: a pointer to its backing array, its current length (`len`), and its allocated capacity (`cap`). When `append` exceeds `cap`, Go allocates a larger backing array and copies the existing elements into it. When an endpoint already knows roughly how many items it will collect (for example, 50 database rows), calling `make([]Task, 0, len(rows))` avoids repeated reallocations.
+
+Reading a missing key from a map with `t := m[id]` never throws an error and never returns `undefined`. It returns the value type's zero value (`Task{}`). Always use the two-value comma-ok form `t, ok := m[id]` to distinguish a real entry with a zero value from a missing key.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `const items: Task[] = []` | `items := make([]Task, 0, 10)` | Pre-allocates capacity for 10 items to avoid resizing during `append`. |
+| `items.push(task)` | `items = append(items, task)` | Always assign the return value of `append` back to the slice variable. |
+| `const item = map.get(id)` | `item, ok := m[id]` | `ok` is `false` when the key does not exist in the map. |
+| `for (const [k, v] of map)` | `for k, v := range m` | Map iteration order in Go is intentionally randomized on every run. |
+| `items.filter(...).map(...)` | `for _, item := range items { if ... }` | Explicit loops keep allocations down to a single pass. |
+
+## Go Implementation: `internal/task/memory_store.go`
+
+```go
+package task
+
+type MemoryStore struct {
+	items map[string]Task
+}
+
+func NewMemoryStore() *MemoryStore {
+	return &MemoryStore{items: make(map[string]Task)}
+}
+
+func (s *MemoryStore) ListActive(limit int) []Task {
+	out := make([]Task, 0, limit)
+	for _, item := range s.items {
+		if !item.Done {
+			out = append(out, item)
+		}
+		if limit > 0 && len(out) >= limit {
+			break
+		}
+	}
+	return out
+}
+
+func (s *MemoryStore) FindByID(id string) (Task, bool) {
+	item, ok := s.items[id]
+	return item, ok
+}
+```
+
+A `nil` map can be read safely, but writing to a `nil` map triggers a runtime panic. Initialize maps inside the constructor with `make(map[string]Task)`. Inside `ListActive`, `make([]Task, 0, limit)` starts with length `0` and capacity `limit`. The blank identifier `_` discards the map key because only `item` is needed. Assigning the return value of `append` back to `out` ensures any newly allocated backing array is captured.
+
+## TypeScript Comparison: `src/task/memory-store.ts`
+
+```ts
+export class MemoryStore {
+  private items = new Map<string, Task>();
+
+  listActive(limit: number): Task[] {
+    const out: Task[] = [];
+    for (const item of this.items.values()) {
+      if (!item.done) {
+        out.push(item);
+      }
+      if (limit > 0 && out.length >= limit) {
+        break;
+      }
+    }
+    return out;
+  }
+
+  findById(id: string): Task | undefined {
+    return this.items.get(id);
+  }
+}
+```
+
+JavaScript's `Map` preserves insertion order, whereas Go randomizes map iteration order to prevent callers from depending on hash bucket layout. In TypeScript, a missing key is represented by the union type `Task | undefined`.

@@ -1,0 +1,78 @@
+---
+title: "Modern net/http Routing in Go 1.22+"
+slug: "06-modern-net-http-routing"
+section: "rest-api"
+order: 6
+summary: "Build REST API routing directly with the Go 1.22+ standard library net/http package without third-party frameworks."
+---
+
+Before Go 1.22, many engineers reached straight for `chi`, `gin`, or `echo` because the built-in `http.ServeMux` lacked HTTP method matching and path parameters. Starting with Go 1.22, `net/http` natively supports patterns such as `"GET /api/v1/tasks/{id}"`.
+
+`ServeMux` also returns `405 Method Not Allowed` automatically along with the proper `Allow` header. If a route is registered for `GET /api/v1/tasks/{id}` and a client sends `PUT /api/v1/tasks/42` with no matching `PUT` handler, `net/http` handles the `405` response for you.
+
+Every HTTP handler in Go shares the standard signature `func(w http.ResponseWriter, r *http.Request)`. Compared to Express's `(req, res)`, the parameter order is reversed: response writer first, request pointer second. Extract path parameters with `r.PathValue("id")`, and always return immediately after writing an error response so execution does not fall through to the success response.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `const router = express.Router()` | `mux := http.NewServeMux()` | No external router required for standard REST routes in Go 1.22+. |
+| `router.get('/tasks/:id', handler)` | `mux.HandleFunc("GET /tasks/{id}", h)` | Include the HTTP method directly at the start of the pattern. |
+| `req.params.id` | `r.PathValue("id")` | Returns an empty string if the wildcard is absent from the pattern. |
+| `req.query.status` | `r.URL.Query().Get("status")` | Reads the first query parameter value for the given key. |
+| `res.status(200).json(data)` | `writeJSON(w, http.StatusOK, data)` | Usually wrapped in a short helper using `json.NewEncoder(w)`. |
+
+## Go Implementation: `internal/httpapi/routes.go`
+
+```go
+package httpapi
+
+import "net/http"
+
+func NewRouter(h *TaskHandler) *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", h.Health)
+	mux.HandleFunc("GET /api/v1/tasks", h.ListTasks)
+	mux.HandleFunc("POST /api/v1/tasks", h.CreateTask)
+	mux.HandleFunc("GET /api/v1/tasks/{id}", h.GetTask)
+	mux.HandleFunc("PATCH /api/v1/tasks/{id}", h.PatchTask)
+	mux.HandleFunc("DELETE /api/v1/tasks/{id}", h.DeleteTask)
+	return mux
+}
+
+func (h *TaskHandler) GetTask(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	task, err := h.svc.Get(r.Context(), id)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, task)
+}
+```
+
+The `{id}` wildcard matches a single path segment and applies only to `GET` requests. Always pass `r.Context()` into service methods so client disconnects and request timeouts cancel downstream work. Calling `writeError(w, err)` does not stop the function on its own, which is why the explicit `return` directly underneath is mandatory.
+
+## TypeScript Comparison: `src/http/routes.ts`
+
+```ts
+import { Router, Request, Response, NextFunction } from "express";
+
+export function createRouter(svc: TaskService): Router {
+  const router = Router();
+  router.get("/healthz", (_req, res) => res.json({ status: "ok" }));
+  router.get("/api/v1/tasks", listTasks(svc));
+  router.post("/api/v1/tasks", createTask(svc));
+  router.get("/api/v1/tasks/:id", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const task = await svc.get(req.params.id);
+      res.status(200).json(task);
+    } catch (err) {
+      next(err);
+    }
+  });
+  return router;
+}
+```
+
+Express uses `:id` path syntax and forwards rejected promises to `next(err)`. Its `res.json()` helper sets `Content-Type: application/json` and serializes the payload in one call.

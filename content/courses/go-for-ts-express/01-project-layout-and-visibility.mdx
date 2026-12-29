@@ -1,0 +1,85 @@
+---
+title: "Project Layout, go.mod, and Visibility"
+slug: "01-project-layout-and-visibility"
+section: "foundations"
+order: 1
+summary: "Replace relative file imports and explicit export keywords in Node.js with Go's package-based module system and capitalization visibility rules."
+---
+
+In TypeScript and Express, one file is one module. You write `export function createTask()` and import a relative file path such as `../services/task.service`. In Go, the unit of compilation is the folder (a package), not a single file. Every `.go` file in the same directory shares the same `package` declaration and can call symbols from sibling files without an `import` statement.
+
+Go also omits `export`, `public`, and `private` keywords. When a function, struct, variable, or field begins with an uppercase letter (`CreateTask`, `ID`), Go exports it to other packages. When it begins with a lowercase letter (`createTask`, `store`), only code inside the same package can access it.
+
+For REST APIs, Go provides the special `internal/` directory. The Go compiler rejects any import targeting a package inside `internal/` from an external module. This enforces architectural boundaries between `handler`, `service`, and `store` at compile time instead of relying only on team convention.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `package.json` + `tsconfig.json` | `go.mod` + `go.sum` | A single `go.mod` file declares the module path and minimum Go version. |
+| `export const` / `export class` | Leading uppercase (`CreateTask`) | Go has no `export`, `public`, or `private` keywords. |
+| `import { x } from '../utils'` | `import "example.com/app/internal/store"` | Imports always target a package path, not a single file. |
+| `src/index.ts` | `cmd/api/main.go` | Go convention places binary entry points under `cmd/`. |
+| `node_modules/` (per project) | Global module cache (`GOMODCACHE`) | Dependencies download once per version and are verified by hashes in `go.sum`. |
+
+## Go Implementation: `internal/task/service.go`
+
+```go
+package task
+
+import "errors"
+
+var ErrEmptyTitle = errors.New("title is required")
+
+type Service struct {
+	prefix string
+}
+
+func NewService(prefix string) *Service {
+	return &Service{prefix: prefix}
+}
+
+func (s *Service) FormatTitle(raw string) (string, error) {
+	if s.isBlank(raw) {
+		return "", ErrEmptyTitle
+	}
+	return s.prefix + ": " + raw, nil
+}
+
+func (s *Service) isBlank(val string) bool {
+	return len(val) == 0
+}
+```
+
+Every file inside `internal/task` declares `package task`. `ErrEmptyTitle` starts with an uppercase letter so handlers in another package can match it with `errors.Is`. The `prefix` field is lowercase, limiting access to methods inside package `task`. Because Go has no `class` or `constructor` keywords, constructors follow the `New` or `NewTypeName` naming convention. `FormatTitle` is exported and returns both a `string` and an `error`, while `isBlank` stays unexported as a package-private helper.
+
+## TypeScript Comparison: `src/task/service.ts`
+
+```ts
+export class EmptyTitleError extends Error {
+  constructor() {
+    super("title is required");
+  }
+}
+
+export class TaskService {
+  private readonly prefix: string;
+
+  constructor(prefix: string) {
+    this.prefix = prefix;
+  }
+
+  public formatTitle(raw: string): string {
+    if (this.isBlank(raw)) {
+      throw new EmptyTitleError();
+    }
+    return this.prefix + ": " + raw;
+  }
+
+  private isBlank(val: string): boolean {
+    return val.length === 0;
+  }
+}
+```
+
+In TypeScript, custom errors are typically subclasses of `Error` caught later with `instanceof`. Visibility depends on `private`, `protected`, and `public` modifiers attached to class members. Methods declare a single return type and throw exceptions when validation fails.

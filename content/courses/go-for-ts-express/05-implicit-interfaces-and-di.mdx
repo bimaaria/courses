@@ -1,0 +1,73 @@
+---
+title: "Implicit Interfaces and Dependency Injection"
+slug: "05-implicit-interfaces-and-di"
+section: "foundations"
+order: 5
+summary: "Apply lightweight dependency injection without containers or decorators by defining small interfaces on the consumer side."
+---
+
+TypeScript uses structural typing during type checking, yet OOP backend codebases often still write explicit declarations such as `class PgTaskRepo implements TaskRepository`. In Go, interfaces are always implicit. There is no `implements` keyword. Any struct that implements every method in an interface with matching signatures satisfies that interface automatically.
+
+Idiomatic Go defines small interfaces in the consumer package (for example, `TaskService`) rather than alongside the implementation (`postgres`). If `TaskService` only calls `FindByID`, its interface only needs that single method. Unit tests then stay tiny because mocks only implement the methods actually used.
+
+Dependency wiring rarely needs a reflection-based DI container. Assemble concrete dependencies explicitly in `cmd/api/main.go`: create `store`, pass it into `NewService(store)`, and pass `service` into `NewHandler(service)`. Every dependency edge stays visible in one place and fails at compile time if anything is missing.
+
+## TypeScript and Express Mapping
+
+| TypeScript / Express | Go | Notes |
+| --- | --- | --- |
+| `class PgRepo implements TaskRepo` | Implement matching method signatures | No `implements` keyword; verified by the compiler at the call site. |
+| Large repository interface (10+ methods) | Small 1 to 3 method consumer interfaces | Accept interfaces, return concrete structs. |
+| DI container / `@Injectable()` | Explicit constructor wiring in `cmd/api/main.go` | Transparent, fast to compile, and checked statically. |
+
+## Go Implementation: `internal/task/deps.go`
+
+```go
+package task
+
+import "context"
+
+type TaskReader interface {
+	FindByID(ctx context.Context, id string) (Task, error)
+}
+
+type TaskWriter interface {
+	Create(ctx context.Context, t Task) error
+}
+
+type TaskService struct {
+	reader TaskReader
+	writer TaskWriter
+}
+
+func NewTaskService(r TaskReader, w TaskWriter) *TaskService {
+	return &TaskService{reader: r, writer: w}
+}
+
+func (s *TaskService) Get(ctx context.Context, id string) (Task, error) {
+	return s.reader.FindByID(ctx, id)
+}
+```
+
+`TaskReader` declares just one method. Any concrete store (`MemoryStore`, `PostgresStore`, or a test stub) with that signature satisfies `TaskReader` without importing `TaskReader`. Splitting `TaskReader` and `TaskWriter` prevents read-only tests from writing unused `Create` stubs.
+
+## TypeScript Comparison: `src/task/deps.ts`
+
+```ts
+export interface TaskRepository {
+  findById(id: string): Promise<Task | null>;
+  create(task: Task): Promise<void>;
+  list(): Promise<Task[]>;
+  delete(id: string): Promise<void>;
+}
+
+export class TaskService {
+  constructor(private readonly repo: TaskRepository) {}
+
+  get(id: string): Promise<Task | null> {
+    return this.repo.findById(id);
+  }
+}
+```
+
+In Express and TypeScript services, repository interfaces often group every CRUD method together, forcing every mock to stub all of them. TypeScript's constructor parameter shorthand (`private readonly repo`) maps directly to explicit struct fields initialized inside `NewTaskService` in Go.
